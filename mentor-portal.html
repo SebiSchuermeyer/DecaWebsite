@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mentor Portal — GOS DECA</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue: #0047FF;
+    --blue-dark: #0035CC;
+    --gold: #FFD000;
+    --black: #080810;
+    --white: #F5F5F0;
+    --gray: #1A1A2E;
+    --gray-mid: #2E2E45;
+    --gray-light: #9090A8;
+    --green: #4DFFAA;
+    --red: #FF4D6D;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--font-body); background: var(--black); color: var(--white); min-height: 100vh; }
+
+  /* ── LOGIN SCREEN ── */
+  #login-screen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--black);
+    background-image:
+      radial-gradient(ellipse 50% 50% at 30% 40%, rgba(0,71,255,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 80% 70%, rgba(255,208,0,0.06) 0%, transparent 60%),
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: auto, auto, 60px 60px, 60px 60px;
+    padding: 2rem;
+  }
+  .login-card {
+    background: var(--gray); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px; padding: 3rem; width: 100%; max-width: 420px;
+    animation: slideUp 0.5s ease both;
+  }
+  .login-logo { font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 0.25rem; }
+  .login-logo span { color: var(--gold); }
+  .login-subtitle { color: var(--gray-light); font-size: 0.85rem; margin-bottom: 2.5rem; font-family: var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+  .login-title { font-family: var(--font-display); font-size: 2.2rem; margin-bottom: 0.5rem; }
+  .login-desc { color: var(--gray-light); font-size: 0.88rem; line-height: 1.6; margin-bottom: 2rem; }
+  .form-group { margin-bottom: 1.25rem; }
+  .form-label { display: block; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gray-light); margin-bottom: 0.5rem; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; background: var(--gray-mid); border: 1.5px solid rgba(255,255,255,0.08);
+    color: var(--white); padding: 0.8rem 1rem; border-radius: 8px;
+    font-family: var(--font-body); font-size: 0.95rem; transition: border-color 0.2s; outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--blue); }
+  .form-select option { background: var(--gray-mid); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .btn-primary {
+    width: 100%; background: var(--blue); color: var(--white);
+    border: none; padding: 0.9rem; border-radius: 8px;
+    font-family: var(--font-body); font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: background 0.2s, transform 0.15s; letter-spacing: 0.03em;
+  }
+  .btn-primary:hover { background: var(--blue-dark); transform: translateY(-1px); }
+  .btn-secondary {
+    background: transparent; border: 1.5px solid rgba(255,255,255,0.15); color: var(--white);
+    padding: 0.7rem 1.5rem; border-radius: 8px;
+    font-family: var(--font-body); font-size: 0.88rem; font-weight: 500;
+    cursor: pointer; transition: border-color 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--white); }
+  .login-error { color: var(--red); font-size: 0.82rem; margin-top: 0.75rem; display: none; }
+
+  /* ── APP SHELL ── */
+  #app { display: none; min-height: 100vh; }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(8,8,16,0.9); backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2rem;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 2rem; }
+  .topbar-logo { font-family: var(--font-display); font-size: 1.4rem; text-decoration: none; color: var(--white); }
+  .topbar-logo span { color: var(--gold); }
+  .topbar-badge {
+    background: rgba(0,71,255,0.2); color: #6699FF;
+    font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    padding: 0.25rem 0.6rem; border-radius: 4px; text-transform: uppercase;
+    border: 1px solid rgba(0,71,255,0.3);
+  }
+  .topbar-right { display: flex; align-items: center; gap: 1.5rem; }
+  .mentor-pill {
+    display: flex; align-items: center; gap: 0.6rem;
+    background: var(--gray); border: 1px solid rgba(255,255,255,0.06);
+    padding: 0.4rem 0.8rem; border-radius: 999px;
+  }
+  .mentor-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; }
+  .mentor-pill-name { font-size: 0.82rem; color: var(--white); }
+  .logout-btn {
+    background: none; border: 1px solid rgba(255,255,255,0.12); color: var(--gray-light);
+    padding: 0.4rem 0.9rem; border-radius: 6px; font-size: 0.8rem; cursor: pointer;
+    transition: all 0.2s; font-family: var(--font-body);
+  }
+  .logout-btn:hover { border-color: var(--red); color: var(--red); }
+
+  /* ── LAYOUT ── */
+  .app-layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 57px); }
+  .sidebar {
+    background: var(--gray); border-right: 1px solid rgba(255,255,255,0.06);
+    padding: 1.5rem 1rem;
+  }
+  .sidebar-section { margin-bottom: 2rem; }
+  .sidebar-section-label { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray-light); padding: 0 0.5rem; margin-bottom: 0.5rem; }
+  .nav-item {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.7rem 0.75rem; border-radius: 8px; cursor: pointer;
+    font-size: 0.88rem; color: var(--gray-light); transition: all 0.15s;
+    border: none; background: none; width: 100%; text-align: left; font-family: var(--font-body);
+  }
+  .nav-item:hover { background: var(--gray-mid); color: var(--white); }
+  .nav-item.active { background: rgba(0,71,255,0.15); color: #6699FF; }
+  .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+  /* ── MAIN CONTENT ── */
+  .main-content { padding: 2.5rem; overflow-y: auto; }
+
+  /* ── VIEWS ── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── PAGE HEADER ── */
+  .page-header { margin-bottom: 2rem; }
+  .page-tag { font-family: var(--font-mono); font-size: 0.7rem; color: var(--blue); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; display: block; }
+  .page-title { font-family: var(--font-display); font-size: 2.5rem; letter-spacing: 0.02em; line-height: 1; }
+  .page-desc { color: var(--gray-light); font-size: 0.88rem; line-height: 1.6; margin-top: 0.5rem; }
+
+  /* ── CARDS / STATS ── */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-bottom: 2rem; }
+  .stat-card {
+    background: var(--gray); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px; padding: 1.5rem;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: rgba(255,255,255,0.12); }
+  .stat-card-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gray-light); margin-bottom: 0.75rem; }
+  .stat-card-val { font-family: var(--font-display); font-size: 2.5rem; line-height: 1; }
+  .stat-card-sub { font-size: 0.75rem; color: var(--gray-light); margin-top: 0.4rem; }
+  .stat-card-accent { border-top: 3px solid var(--blue); }
+  .stat-card-gold { border-top: 3px solid var(--gold); }
+  .stat-card-green { border-top: 3px solid var(--green); }
+  .stat-card-red { border-top: 3px solid var(--red); }
+
+  /* ── SECTION BOX ── */
+  .box {
+    background: var(--gray); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px; padding: 1.75rem; margin-bottom: 1.5rem;
+  }
+  .box-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+  .box-title { font-family: var(--font-display); font-size: 1.4rem; letter-spacing: 0.03em; }
+  .box-action {
+    background: var(--blue); color: var(--white); border: none;
+    padding: 0.5rem 1.1rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; font-family: var(--font-body); transition: background 0.2s;
+  }
+  .box-action:hover { background: var(--blue-dark); }
+
+  /* ── SCORE LOG FORM ── */
+  .score-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .score-form-full { grid-column: 1 / -1; }
+  .score-criteria { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0; }
+  .criteria-item { }
+  .criteria-label { font-size: 0.72rem; color: var(--gray-light); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.4rem; display: flex; justify-content: space-between; }
+  .criteria-label span { color: var(--white); font-size: 0.8rem; }
+  .criteria-slider {
+    width: 100%; appearance: none; height: 4px;
+    background: var(--gray-mid); border-radius: 2px; outline: none; cursor: pointer;
+  }
+  .criteria-slider::-webkit-slider-thumb {
+    appearance: none; width: 16px; height: 16px;
+    background: var(--blue); border-radius: 50%; cursor: pointer;
+  }
+  .total-score-preview {
+    background: var(--gray-mid); border-radius: 8px; padding: 1.25rem;
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 1rem 0; border: 1px solid rgba(255,255,255,0.06);
+  }
+  .total-score-label { font-size: 0.82rem; color: var(--gray-light); }
+  .total-score-val { font-family: var(--font-display); font-size: 2.5rem; color: var(--gold); }
+  .score-grade {
+    font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.1em;
+    padding: 0.25rem 0.6rem; border-radius: 4px; text-transform: uppercase;
+  }
+  .grade-excellent { background: rgba(77,255,170,0.15); color: var(--green); }
+  .grade-good { background: rgba(0,71,255,0.15); color: #6699FF; }
+  .grade-average { background: rgba(255,208,0,0.15); color: var(--gold); }
+  .grade-needs-work { background: rgba(255,77,109,0.15); color: var(--red); }
+
+  /* ── TABLE ── */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--gray-light); padding: 0.75rem 1rem;
+    text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .data-table td { padding: 0.9rem 1rem; font-size: 0.88rem; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .score-pill {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 24px; border-radius: 4px;
+    font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600;
+  }
+  .pill-excellent { background: rgba(77,255,170,0.15); color: var(--green); }
+  .pill-good { background: rgba(0,71,255,0.15); color: #6699FF; }
+  .pill-average { background: rgba(255,208,0,0.15); color: var(--gold); }
+  .pill-needs-work { background: rgba(255,77,109,0.15); color: var(--red); }
+  .trend-up { color: var(--green); font-size: 0.75rem; }
+  .trend-down { color: var(--red); font-size: 0.75rem; }
+  .trend-flat { color: var(--gray-light); font-size: 0.75rem; }
+
+  /* ── STUDENT PROFILE VIEW ── */
+  .student-grid { display: grid; grid-template-columns: 300px 1fr; gap: 1.5rem; }
+  .student-list { display: flex; flex-direction: column; gap: 0.5rem; }
+  .student-item {
+    background: var(--gray); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 8px; padding: 1rem; cursor: pointer; transition: all 0.15s;
+  }
+  .student-item:hover, .student-item.active { border-color: var(--blue); background: rgba(0,71,255,0.08); }
+  .student-item-name { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.25rem; }
+  .student-item-meta { font-size: 0.75rem; color: var(--gray-light); }
+  .student-item-score { font-family: var(--font-display); font-size: 1.5rem; color: var(--gold); }
+  .student-detail { }
+  .student-detail-header {
+    background: var(--gray); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px; padding: 1.75rem; margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 1.5rem;
+  }
+  .student-avatar-large {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 1.6rem; flex-shrink: 0;
+  }
+  .student-detail-name { font-family: var(--font-display); font-size: 2rem; line-height: 1; }
+  .student-detail-meta { color: var(--gray-light); font-size: 0.82rem; margin-top: 0.35rem; }
+  .student-detail-stats { display: flex; gap: 2rem; margin-top: 0.75rem; }
+  .student-detail-stat-val { font-family: var(--font-display); font-size: 1.6rem; color: var(--white); }
+  .student-detail-stat-lbl { font-size: 0.65rem; color: var(--gray-light); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* ── MINI CHART ── */
+  .mini-chart { display: flex; align-items: flex-end; gap: 6px; height: 60px; margin-top: 0.5rem; }
+  .mini-bar { flex: 1; border-radius: 3px 3px 0 0; background: var(--blue); opacity: 0.7; min-width: 12px; transition: opacity 0.2s; cursor: pointer; position: relative; }
+  .mini-bar:hover { opacity: 1; }
+  .mini-bar-tooltip {
+    position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+    background: var(--gray-mid); color: var(--white); font-size: 0.68rem;
+    padding: 0.2rem 0.4rem; border-radius: 4px; white-space: nowrap; pointer-events: none;
+    opacity: 0; transition: opacity 0.15s;
+  }
+  .mini-bar:hover .mini-bar-tooltip { opacity: 1; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state { text-align: center; padding: 3rem; color: var(--gray-light); }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+  .empty-title { font-family: var(--font-display); font-size: 1.5rem; color: var(--white); margin-bottom: 0.5rem; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
+    background: var(--gray-mid); color: var(--white);
+    padding: 1rem 1.5rem; border-radius: 8px;
+    font-size: 0.9rem; border-left: 4px solid var(--blue);
+    transform: translateY(100px); opacity: 0;
+    transition: all 0.4s ease; pointer-events: none; max-width: 320px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-color: var(--green); }
+  #toast.error { border-color: var(--red); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200;
+    display: none; align-items: center; justify-content: center; padding: 2rem;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--gray); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 2rem; width: 100%; max-width: 620px;
+    max-height: 90vh; overflow-y: auto; animation: slideUp 0.3s ease;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
+  .modal-title { font-family: var(--font-display); font-size: 1.8rem; }
+  .modal-close { background: none; border: none; color: var(--gray-light); font-size: 1.5rem; cursor: pointer; padding: 0.25rem; line-height: 1; transition: color 0.2s; }
+  .modal-close:hover { color: var(--white); }
+
+  /* ── BACK LINK ── */
+  .back-link {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    color: var(--gray-light); font-size: 0.82rem; cursor: pointer;
+    margin-bottom: 1.5rem; transition: color 0.2s; background: none; border: none; font-family: var(--font-body);
+  }
+  .back-link:hover { color: var(--white); }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 900px) {
+    .app-layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .score-criteria { grid-template-columns: 1fr 1fr; }
+    .student-grid { grid-template-columns: 1fr; }
+    .score-form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">GOS <span>DECA</span></div>
+    <div class="login-subtitle">// Mentor Portal</div>
+    <div class="login-title">SIGN IN</div>
+    <div class="login-desc">Enter your mentor credentials to access the scoring dashboard.</div>
+    <div class="form-group">
+      <label class="form-label">Mentor Name</label>
+      <select class="form-select" id="login-mentor">
+        <option value="">Select your name</option>
+        <option value="Alex R.">Alex R. — Marketing & Sales</option>
+        <option value="Jordan M.">Jordan M. — Finance & Accounting</option>
+        <option value="Taylor S.">Taylor S. — Business Management</option>
+        <option value="Casey L.">Casey L. — Hospitality & Tourism</option>
+        <option value="Morgan P.">Morgan P. — Entrepreneurship</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Passcode</label>
+      <input type="password" class="form-input" id="login-pass" placeholder="Enter mentor passcode" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Sign In →</button>
+    <div class="login-error" id="login-error">Incorrect passcode. Try again.</div>
+    <p style="font-size:0.72rem;color:var(--gray-light);margin-top:1rem;text-align:center;">
+      Demo passcode: <span style="font-family:var(--font-mono);color:var(--white)">deca2025</span>
+    </p>
+    <p style="font-size:0.72rem;color:var(--gray-light);margin-top:0.5rem;text-align:center;">
+      <a href="index.html" style="color:var(--blue);text-decoration:none;">← Back to main site</a>
+    </p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <a href="index.html" class="topbar-logo">GOS <span>DECA</span></a>
+      <span class="topbar-badge">Mentor Portal</span>
+    </div>
+    <div class="topbar-right">
+      <div class="mentor-pill">
+        <div class="mentor-dot"></div>
+        <span class="mentor-pill-name" id="active-mentor-name">—</span>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="app-layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">Main</div>
+        <button class="nav-item active" onclick="showView('dashboard')">
+          <span class="nav-icon">📊</span> Dashboard
+        </button>
+        <button class="nav-item" onclick="showView('log-score')">
+          <span class="nav-icon">✏️</span> Log Score
+        </button>
+        <button class="nav-item" onclick="showView('students')">
+          <span class="nav-icon">👥</span> Students
+        </button>
+        <button class="nav-item" onclick="showView('history')">
+          <span class="nav-icon">📋</span> Score History
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main-content">
+
+      <!-- DASHBOARD VIEW -->
+      <div class="view active" id="view-dashboard">
+        <div class="page-header">
+          <span class="page-tag">// overview</span>
+          <h1 class="page-title">DASHBOARD</h1>
+          <p class="page-desc">Welcome back. Here's a snapshot of your chapter's performance.</p>
+        </div>
+        <div class="stats-row" id="dash-stats-row"></div>
+        <div class="box">
+          <div class="box-header">
+            <span class="box-title">RECENT SCORES</span>
+            <button class="box-action" onclick="showView('log-score')">+ Log Score</button>
+          </div>
+          <div id="recent-scores-table"></div>
+        </div>
+        <div class="box">
+          <div class="box-header"><span class="box-title">TOP PERFORMERS</span></div>
+          <div id="top-performers"></div>
+        </div>
+      </div>
+
+      <!-- LOG SCORE VIEW -->
+      <div class="view" id="view-log-score">
+        <div class="page-header">
+          <span class="page-tag">// scoring</span>
+          <h1 class="page-title">LOG ROLEPLAY SCORE</h1>
+          <p class="page-desc">Enter scores for a student's roleplay session. Scores are saved and tracked over time.</p>
+        </div>
+        <div class="box">
+          <div class="score-form-grid">
+            <div class="form-group">
+              <label class="form-label">Student Name</label>
+              <input type="text" class="form-input" id="score-student" placeholder="Full name">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Student Email</label>
+              <input type="email" class="form-input" id="score-email" placeholder="student@school.edu">
+            </div>
+            <div class="form-group">
+              <label class="form-label">DECA Event</label>
+              <select class="form-select" id="score-event">
+                <option value="">Select event</option>
+                <option>Retail Merchandising</option>
+                <option>Marketing Management</option>
+                <option>Financial Services</option>
+                <option>Business Management & Admin</option>
+                <option>Hospitality & Tourism</option>
+                <option>Entrepreneurship</option>
+                <option>Sports & Entertainment Marketing</option>
+                <option>General Role Play</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Session Date</label>
+              <input type="date" class="form-input" id="score-date">
+            </div>
+            <div class="form-group score-form-full">
+              <label class="form-label" style="margin-bottom:1rem;">Scoring Criteria <span style="color:var(--gray-light);font-weight:400;text-transform:none;letter-spacing:0">(0–100 each)</span></label>
+              <div class="score-criteria">
+                <div class="criteria-item">
+                  <div class="criteria-label">Situation Analysis <span id="lbl-analysis">50</span></div>
+                  <input type="range" class="criteria-slider" id="sl-analysis" min="0" max="100" value="50" oninput="updateSlider('analysis')">
+                </div>
+                <div class="criteria-item">
+                  <div class="criteria-label">Recommendations <span id="lbl-recommendations">50</span></div>
+                  <input type="range" class="criteria-slider" id="sl-recommendations" min="0" max="100" value="50" oninput="updateSlider('recommendations')">
+                </div>
+                <div class="criteria-item">
+                  <div class="criteria-label">Communication <span id="lbl-communication">50</span></div>
+                  <input type="range" class="criteria-slider" id="sl-communication" min="0" max="100" value="50" oninput="updateSlider('communication')">
+                </div>
+                <div class="criteria-item">
+                  <div class="criteria-label">Professionalism <span id="lbl-professionalism">50</span></div>
+                  <input type="range" class="criteria-slider" id="sl-professionalism" min="0" max="100" value="50" oninput="updateSlider('professionalism')">
+                </div>
+                <div class="criteria-item">
+                  <div class="criteria-label">DECA Knowledge <span id="lbl-knowledge">50</span></div>
+                  <input type="range" class="criteria-slider" id="sl-knowledge" min="0" max="100" value="50" oninput="updateSlider('knowledge')">
+                </div>
+                <div class="criteria-item">
+                  <div class="criteria-label">Q&A Response <span id="lbl-qa">50</span></div>
+                  <input type="range" class="criteria-slider" id="sl-qa" min="0" max="100" value="50" oninput="updateSlider('qa')">
+                </div>
+              </div>
+              <div class="total-score-preview">
+                <div>
+                  <div class="total-score-label">Total Score (avg)</div>
+                  <div style="font-size:0.75rem;color:var(--gray-light);margin-top:0.2rem">Based on all 6 criteria</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:1rem;">
+                  <span class="score-grade" id="score-grade-badge">Average</span>
+                  <div class="total-score-val" id="total-score-display">50</div>
+                </div>
+              </div>
+            </div>
+            <div class="form-group score-form-full">
+              <label class="form-label">Mentor Feedback / Notes</label>
+              <textarea class="form-textarea" id="score-notes" placeholder="What went well? What needs improvement? Specific tips for next session..."></textarea>
+            </div>
+          </div>
+          <button class="btn-primary" style="max-width:200px;" onclick="saveScore()">Save Score →</button>
+        </div>
+      </div>
+
+      <!-- STUDENTS VIEW -->
+      <div class="view" id="view-students">
+        <div class="page-header">
+          <span class="page-tag">// members</span>
+          <h1 class="page-title">STUDENTS</h1>
+          <p class="page-desc">View each student's score history and progress over time.</p>
+        </div>
+        <div class="student-grid">
+          <div>
+            <div style="margin-bottom:1rem;">
+              <input type="text" class="form-input" id="student-search" placeholder="🔍  Search students..." oninput="renderStudentList()">
+            </div>
+            <div class="student-list" id="student-list"></div>
+          </div>
+          <div id="student-detail-panel">
+            <div class="empty-state">
+              <div class="empty-icon">👈</div>
+              <div class="empty-title">SELECT A STUDENT</div>
+              <p>Choose a student from the list to view their score history and progress.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY VIEW -->
+      <div class="view" id="view-history">
+        <div class="page-header">
+          <span class="page-tag">// records</span>
+          <h1 class="page-title">SCORE HISTORY</h1>
+          <p class="page-desc">Full log of all logged roleplay scores across all students.</p>
+        </div>
+        <div class="box">
+          <div class="box-header">
+            <span class="box-title">ALL SCORES</span>
+            <button class="box-action" onclick="exportCSV()">⬇ Export CSV</button>
+          </div>
+          <div id="full-history-table"></div>
+        </div>
+      </div>
+
+    </div><!-- /main-content -->
+  </div><!-- /app-layout -->
+</div><!-- /app -->
+
+<!-- SCORE DETAIL MODAL -->
+<div class="modal-overlay" id="score-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Score Detail</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── DATA STORE (localStorage) ──
+function getData() {
+  try { return JSON.parse(localStorage.getItem('gosDecaScores') || '[]'); } catch { return []; }
+}
+function saveData(d) {
+  localStorage.setItem('gosDecaScores', JSON.stringify(d));
+}
+
+// Seed demo data if empty
+function seedDemoData() {
+  if (getData().length > 0) return;
+  const students = [
+    { name: 'Maya Johnson', email: 'maya@school.edu' },
+    { name: 'Tyler Brooks', email: 'tyler@school.edu' },
+    { name: 'Priya Patel', email: 'priya@school.edu' },
+    { name: 'Carlos Rivera', email: 'carlos@school.edu' },
+  ];
+  const events = ['Retail Merchandising', 'Marketing Management', 'Financial Services', 'General Role Play'];
+  const mentors = ['Alex R.', 'Jordan M.', 'Taylor S.'];
+  const demo = [];
+  students.forEach(s => {
+    const count = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < count; i++) {
+      const base = 55 + Math.floor(Math.random() * 30) + i * 3;
+      const cap = (v) => Math.min(100, v);
+      demo.push({
+        id: Date.now() + Math.random(),
+        student: s.name, email: s.email,
+        event: events[Math.floor(Math.random() * events.length)],
+        mentor: mentors[Math.floor(Math.random() * mentors.length)],
+        date: new Date(Date.now() - (count - i) * 7 * 86400000).toISOString().split('T')[0],
+        scores: {
+          analysis: cap(base + Math.floor(Math.random() * 15)),
+          recommendations: cap(base + Math.floor(Math.random() * 15)),
+          communication: cap(base + Math.floor(Math.random() * 10)),
+          professionalism: cap(base + Math.floor(Math.random() * 10)),
+          knowledge: cap(base + Math.floor(Math.random() * 12)),
+          qa: cap(base + Math.floor(Math.random() * 12))
+        },
+        notes: 'Good effort. Work on clarity of recommendations.',
+        total: 0
+      });
+    }
+  });
+  demo.forEach(r => { r.total = calcTotal(r.scores); });
+  saveData(demo);
+}
+
+function calcTotal(scores) {
+  const vals = Object.values(scores);
+  return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+}
+
+function getGrade(score) {
+  if (score >= 85) return { label: 'Excellent', cls: 'excellent' };
+  if (score >= 70) return { label: 'Good', cls: 'good' };
+  if (score >= 55) return { label: 'Average', cls: 'average' };
+  return { label: 'Needs Work', cls: 'needs-work' };
+}
+
+function scorePill(score) {
+  const g = getGrade(score);
+  return `<span class="score-pill pill-${g.cls}">${score}</span>`;
+}
+
+// ── AUTH ──
+const MENTOR_PASS = 'deca2025';
+let currentMentor = '';
+
+function doLogin() {
+  const mentor = document.getElementById('login-mentor').value;
+  const pass = document.getElementById('login-pass').value;
+  const err = document.getElementById('login-error');
+  if (!mentor) { err.textContent = 'Please select your name.'; err.style.display = 'block'; return; }
+  if (pass !== MENTOR_PASS) { err.style.display = 'block'; return; }
+  err.style.display = 'none';
+  currentMentor = mentor;
+  document.getElementById('active-mentor-name').textContent = mentor;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  seedDemoData();
+  renderDashboard();
+  renderStudentList();
+  renderHistory();
+}
+
+function doLogout() {
+  currentMentor = '';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-pass').value = '';
+}
+
+// ── NAVIGATION ──
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.toLowerCase().includes(id.replace('-', ' ').toLowerCase()) ||
+        (id === 'log-score' && n.textContent.includes('Log')) ||
+        (id === 'dashboard' && n.textContent.includes('Dashboard')) ||
+        (id === 'students' && n.textContent.includes('Student')) ||
+        (id === 'history' && n.textContent.includes('History'))) {
+      n.classList.add('active');
+    }
+  });
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'students') renderStudentList();
+  if (id === 'history') renderHistory();
+}
+
+// ── SLIDER ──
+const criteria = ['analysis', 'recommendations', 'communication', 'professionalism', 'knowledge', 'qa'];
+function updateSlider(name) {
+  const val = document.getElementById('sl-' + name).value;
+  document.getElementById('lbl-' + name).textContent = val;
+  updateTotalPreview();
+}
+function updateTotalPreview() {
+  const total = calcTotal(Object.fromEntries(criteria.map(c => [c, parseInt(document.getElementById('sl-' + c).value)])));
+  document.getElementById('total-score-display').textContent = total;
+  const g = getGrade(total);
+  const badge = document.getElementById('score-grade-badge');
+  badge.textContent = g.label;
+  badge.className = `score-grade grade-${g.cls}`;
+}
+
+// ── SAVE SCORE ──
+function saveScore() {
+  const student = document.getElementById('score-student').value.trim();
+  const email = document.getElementById('score-email').value.trim();
+  const event = document.getElementById('score-event').value;
+  const date = document.getElementById('score-date').value;
+  const notes = document.getElementById('score-notes').value.trim();
+  if (!student || !event || !date) { showToast('Please fill in student name, event, and date.', 'error'); return; }
+  const scores = Object.fromEntries(criteria.map(c => [c, parseInt(document.getElementById('sl-' + c).value)]));
+  const total = calcTotal(scores);
+  const record = { id: Date.now(), student, email, event, mentor: currentMentor, date, scores, notes, total };
+  const data = getData();
+  data.push(record);
+  saveData(data);
+  showToast(`Score saved for ${student}! Total: ${total}`, 'success');
+  // Reset form
+  document.getElementById('score-student').value = '';
+  document.getElementById('score-email').value = '';
+  document.getElementById('score-event').value = '';
+  document.getElementById('score-date').value = '';
+  document.getElementById('score-notes').value = '';
+  criteria.forEach(c => { document.getElementById('sl-' + c).value = 50; document.getElementById('lbl-' + c).textContent = 50; });
+  updateTotalPreview();
+  renderStudentList();
+  renderHistory();
+}
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  const data = getData();
+  if (!data.length) {
+    document.getElementById('dash-stats-row').innerHTML = '<p style="color:var(--gray-light)">No scores logged yet.</p>';
+    document.getElementById('recent-scores-table').innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-title">NO DATA YET</div><p>Log your first roleplay score to see the dashboard.</p></div>';
+    return;
+  }
+  const students = [...new Set(data.map(d => d.student))];
+  const avgScore = Math.round(data.reduce((a, b) => a + b.total, 0) / data.length);
+  const sorted = [...data].sort((a, b) => b.total - a.total);
+  const best = sorted[0];
+  const myScores = data.filter(d => d.mentor === currentMentor);
+  document.getElementById('dash-stats-row').innerHTML = `
+    <div class="stat-card stat-card-accent">
+      <div class="stat-card-label">Total Sessions</div>
+      <div class="stat-card-val">${data.length}</div>
+      <div class="stat-card-sub">All mentors</div>
+    </div>
+    <div class="stat-card stat-card-gold">
+      <div class="stat-card-label">Avg Score</div>
+      <div class="stat-card-val">${avgScore}</div>
+      <div class="stat-card-sub">Across all sessions</div>
+    </div>
+    <div class="stat-card stat-card-green">
+      <div class="stat-card-label">Students Tracked</div>
+      <div class="stat-card-val">${students.length}</div>
+      <div class="stat-card-sub">Unique members</div>
+    </div>
+    <div class="stat-card stat-card-red">
+      <div class="stat-card-label">My Sessions</div>
+      <div class="stat-card-val">${myScores.length}</div>
+      <div class="stat-card-sub">Logged by you</div>
+    </div>
+  `;
+  const recent = [...data].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+  document.getElementById('recent-scores-table').innerHTML = renderTable(recent);
+  // Top performers
+  const byStudent = {};
+  data.forEach(d => {
+    if (!byStudent[d.student]) byStudent[d.student] = [];
+    byStudent[d.student].push(d.total);
+  });
+  const ranked = Object.entries(byStudent).map(([name, scores]) => ({
+    name, avg: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length), count: scores.length,
+    latest: scores[scores.length - 1], trend: scores.length > 1 ? scores[scores.length - 1] - scores[scores.length - 2] : 0
+  })).sort((a, b) => b.avg - a.avg).slice(0, 5);
+  document.getElementById('top-performers').innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Student</th><th>Avg Score</th><th>Sessions</th><th>Trend</th></tr></thead>
+      <tbody>${ranked.map((s, i) => `
+        <tr>
+          <td style="font-family:var(--font-mono);color:var(--gray-light)">${i + 1}</td>
+          <td style="font-weight:600">${s.name}</td>
+          <td>${scorePill(s.avg)}</td>
+          <td style="color:var(--gray-light)">${s.count}</td>
+          <td>${s.trend > 0 ? `<span class="trend-up">▲ +${s.trend}</span>` : s.trend < 0 ? `<span class="trend-down">▼ ${s.trend}</span>` : '<span class="trend-flat">—</span>'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderTable(rows) {
+  if (!rows.length) return '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">NO SCORES YET</div><p>Log a roleplay score to get started.</p></div>';
+  return `<table class="data-table">
+    <thead><tr><th>Date</th><th>Student</th><th>Event</th><th>Mentor</th><th>Score</th><th>Grade</th><th></th></tr></thead>
+    <tbody>${rows.map(r => {
+      const g = getGrade(r.total);
+      return `<tr>
+        <td style="font-family:var(--font-mono);font-size:0.78rem;color:var(--gray-light)">${r.date}</td>
+        <td style="font-weight:600">${r.student}</td>
+        <td style="color:var(--gray-light);font-size:0.82rem">${r.event}</td>
+        <td style="color:var(--gray-light);font-size:0.82rem">${r.mentor}</td>
+        <td>${scorePill(r.total)}</td>
+        <td><span class="score-grade grade-${g.cls}" style="font-size:0.65rem">${g.label}</span></td>
+        <td><button style="background:none;border:none;color:var(--blue);cursor:pointer;font-size:0.8rem;font-family:var(--font-body)" onclick="openModal(${r.id})">View →</button></td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+// ── STUDENTS ──
+function renderStudentList() {
+  const data = getData();
+  const search = (document.getElementById('student-search')?.value || '').toLowerCase();
+  const byStudent = {};
+  data.forEach(d => {
+    if (!byStudent[d.student]) byStudent[d.student] = { scores: [], email: d.email };
+    byStudent[d.student].scores.push(d);
+  });
+  const list = document.getElementById('student-list');
+  const entries = Object.entries(byStudent).filter(([name]) => name.toLowerCase().includes(search));
+  if (!entries.length) { list.innerHTML = '<div style="color:var(--gray-light);font-size:0.85rem;padding:1rem">No students found.</div>'; return; }
+  list.innerHTML = entries.map(([name, info]) => {
+    const avg = Math.round(info.scores.reduce((a, b) => a + b.total, 0) / info.scores.length);
+    return `<div class="student-item" onclick="openStudentDetail('${name.replace(/'/g, "\\'")}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="student-item-name">${name}</div>
+          <div class="student-item-meta">${info.scores.length} session${info.scores.length !== 1 ? 's' : ''} · ${info.scores[info.scores.length-1].event}</div>
+        </div>
+        <div class="student-item-score">${avg}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openStudentDetail(name) {
+  document.querySelectorAll('.student-item').forEach(el => el.classList.remove('active'));
+  event?.target?.closest('.student-item')?.classList.add('active');
+  const data = getData().filter(d => d.student === name).sort((a, b) => new Date(a.date) - new Date(b.date));
+  const avg = Math.round(data.reduce((a, b) => a + b.total, 0) / data.length);
+  const best = Math.max(...data.map(d => d.total));
+  const trend = data.length > 1 ? data[data.length - 1].total - data[data.length - 2].total : 0;
+  const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2);
+  const maxScore = Math.max(...data.map(d => d.total));
+  const bars = data.map(d => `
+    <div class="mini-bar" style="height:${Math.max(10, (d.total / 100) * 100)}%;${d.total === maxScore ? 'background:var(--gold);opacity:1;' : ''}">
+      <div class="mini-bar-tooltip">${d.total} — ${d.date}</div>
+    </div>`).join('');
+  const panel = document.getElementById('student-detail-panel');
+  panel.innerHTML = `
+    <div class="student-detail-header">
+      <div class="student-avatar-large">${initials}</div>
+      <div>
+        <div class="student-detail-name">${name}</div>
+        <div class="student-detail-meta">${data[0]?.email || ''} · ${data[data.length - 1].event}</div>
+        <div class="student-detail-stats">
+          <div><div class="student-detail-stat-val">${avg}</div><div class="student-detail-stat-lbl">Avg Score</div></div>
+          <div><div class="student-detail-stat-val">${best}</div><div class="student-detail-stat-lbl">Best Score</div></div>
+          <div><div class="student-detail-stat-val">${data.length}</div><div class="student-detail-stat-lbl">Sessions</div></div>
+          <div><div class="student-detail-stat-val" style="color:${trend > 0 ? 'var(--green)' : trend < 0 ? 'var(--red)' : 'var(--gray-light)'}">${trend > 0 ? '+' : ''}${trend}</div><div class="student-detail-stat-lbl">Last Trend</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="box">
+      <div class="box-title" style="margin-bottom:1rem;font-size:1.1rem;">SCORE TREND</div>
+      <div class="mini-chart">${bars}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:0.5rem">
+        <span style="font-size:0.68rem;color:var(--gray-light)">${data[0]?.date}</span>
+        <span style="font-size:0.68rem;color:var(--gray-light)">${data[data.length - 1]?.date}</span>
+      </div>
+    </div>
+    <div class="box">
+      <div class="box-title" style="margin-bottom:1rem;font-size:1.1rem;">SESSION HISTORY</div>
+      ${renderTable(data.slice().reverse())}
+    </div>
+  `;
+}
+
+// ── HISTORY ──
+function renderHistory() {
+  const data = [...getData()].sort((a, b) => new Date(b.date) - new Date(a.date));
+  document.getElementById('full-history-table').innerHTML = renderTable(data);
+}
+
+// ── MODAL ──
+function openModal(id) {
+  const record = getData().find(d => d.id === id);
+  if (!record) return;
+  const g = getGrade(record.total);
+  document.getElementById('modal-title').textContent = `${record.student} — ${record.date}`;
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;gap:1rem;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap">
+      <div style="font-family:var(--font-display);font-size:4rem;color:var(--gold);line-height:1">${record.total}</div>
+      <div>
+        <span class="score-grade grade-${g.cls}" style="font-size:0.8rem;display:block;margin-bottom:0.4rem">${g.label}</span>
+        <div style="font-size:0.82rem;color:var(--gray-light)">${record.event}</div>
+        <div style="font-size:0.82rem;color:var(--gray-light)">Mentor: ${record.mentor}</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:1.5rem">
+      ${Object.entries(record.scores).map(([k, v]) => `
+        <div style="background:var(--gray-mid);border-radius:6px;padding:0.75rem">
+          <div style="font-size:0.68rem;color:var(--gray-light);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.25rem">${k}</div>
+          <div style="font-family:var(--font-display);font-size:1.5rem">${v}</div>
+        </div>`).join('')}
+    </div>
+    ${record.notes ? `<div style="background:var(--gray-mid);border-radius:8px;padding:1rem;border-left:3px solid var(--blue)"><div style="font-size:0.72rem;color:var(--gray-light);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem">Mentor Notes</div><div style="font-size:0.88rem;line-height:1.6;color:var(--white)">${record.notes}</div></div>` : ''}
+    <div style="margin-top:1.5rem;display:flex;gap:0.75rem">
+      <button class="btn-secondary" onclick="deleteScore(${id})">🗑 Delete Score</button>
+    </div>
+  `;
+  document.getElementById('score-modal').classList.add('open');
+}
+function closeModal() { document.getElementById('score-modal').classList.remove('open'); }
+
+function deleteScore(id) {
+  if (!confirm('Delete this score entry? This cannot be undone.')) return;
+  const data = getData().filter(d => d.id !== id);
+  saveData(data);
+  closeModal();
+  renderDashboard();
+  renderStudentList();
+  renderHistory();
+  showToast('Score deleted.', 'error');
+}
+
+// ── EXPORT CSV ──
+function exportCSV() {
+  const data = getData();
+  if (!data.length) { showToast('No data to export.', 'error'); return; }
+  const headers = ['Date', 'Student', 'Email', 'Event', 'Mentor', 'Analysis', 'Recommendations', 'Communication', 'Professionalism', 'Knowledge', 'QA', 'Total', 'Notes'];
+  const rows = data.map(d => [d.date, d.student, d.email, d.event, d.mentor,
+    d.scores.analysis, d.scores.recommendations, d.scores.communication,
+    d.scores.professionalism, d.scores.knowledge, d.scores.qa, d.total,
+    `"${(d.notes || '').replace(/"/g, '""')}"`]);
+  const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `GOS_DECA_Scores_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  showToast('CSV exported!', 'success');
+}
+
+// ── TOAST ──
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `show ${type}`;
+  setTimeout(() => { t.className = ''; }, 4000);
+}
+
+// Close modal on overlay click
+document.getElementById('score-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// Set today's date as default
+document.getElementById('score-date').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
